@@ -1,0 +1,218 @@
+// Skilltree AI — Prisma schema (SQLite)
+// Note: SQLite has no native enums/JSON in Prisma, so unions are Strings
+// validated by Zod at the app boundary, and JSON payloads are stored as
+// String columns serialized via src/lib/db/json helpers.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  xp           Int       @default(0)
+  streak       Int       @default(0)
+  lastActiveAt DateTime?
+  isDemo       Boolean   @default(false)
+  preferences  String? // JSON: { dailyGoalMinutes, defaultLevel, defaultStyle }
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  sessions      Session[]
+  paths         LearningPath[]
+  answers       UserAnswer[]
+  tutorMessages TutorMessage[]
+  achievements  Achievement[]
+  reviewLogs    ReviewLog[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model LearningPath {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceType   String // youtube | topic | article | notes
+  sourceUrl    String?
+  sourceText   String? // raw pasted article/notes (truncated)
+  topic        String
+  title        String
+  description  String   @default("")
+  emoji        String   @default("🌱")
+  level        String   @default("beginner") // beginner | intermediate | advanced
+  goal         String?
+  style        String   @default("practical") // practical | theory | career | fun | deep_dive
+  timePerDay   Int      @default(10)
+  status       String   @default("active") // active | completed | archived
+  progress     Float    @default(0) // 0..1
+  masteryScore Float    @default(0) // 0..100
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  nodes         SkillNode[]
+  flashcards    Flashcard[]
+  tutorMessages TutorMessage[]
+
+  @@index([userId])
+}
+
+model SkillNode {
+  id               String    @id @default(cuid())
+  pathId           String
+  path             LearningPath @relation(fields: [pathId], references: [id], onDelete: Cascade)
+  title            String
+  description      String    @default("")
+  content          String? // JSON LessonContent — null until generated
+  order            Int
+  levelSection     String    @default("Foundations")
+  sectionOrder     Int       @default(0)
+  difficulty       String    @default("beginner")
+  xpReward         Int       @default(50)
+  status           String    @default("locked") // locked | unlocked | in_progress | completed
+  masteryScore     Float     @default(0) // 0..100
+  prerequisites    String    @default("[]") // JSON array of prerequisite node orders
+  estimatedMinutes Int       @default(10)
+  quizScore        Float?
+  explainScore     Float?
+  challengeScore   Float?
+  completedAt      DateTime?
+
+  quizQuestions QuizQuestion[]
+  flashcards    Flashcard[]
+  challenges    Challenge[]
+  answers       UserAnswer[]
+
+  @@unique([pathId, order])
+  @@index([pathId])
+}
+
+model QuizQuestion {
+  id          String  @id @default(cuid())
+  nodeId      String
+  node        SkillNode @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  type        String // mcq | short
+  question    String
+  options     String? // JSON string[] for mcq
+  answer      String // mcq: correct option index as string; short: expected answer
+  explanation String  @default("")
+  order       Int     @default(0)
+
+  answers UserAnswer[]
+
+  @@index([nodeId])
+}
+
+model Flashcard {
+  id             String    @id @default(cuid())
+  pathId         String
+  path           LearningPath @relation(fields: [pathId], references: [id], onDelete: Cascade)
+  nodeId         String?
+  node           SkillNode? @relation(fields: [nodeId], references: [id], onDelete: SetNull)
+  front          String
+  back           String
+  difficulty     String    @default("new") // new | learning | review
+  intervalDays   Float     @default(0)
+  ease           Float     @default(2.5)
+  reps           Int       @default(0)
+  lapses         Int       @default(0)
+  nextReviewAt   DateTime  @default(now())
+  lastReviewedAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  reviewLogs ReviewLog[]
+
+  @@index([pathId])
+  @@index([nextReviewAt])
+}
+
+model Challenge {
+  id           String @id @default(cuid())
+  nodeId       String
+  node         SkillNode @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  kind         String @default("apply") // explain | compare | apply | solve | decide
+  prompt       String
+  rubric       String @default("[]") // JSON string[] of criteria
+  sampleAnswer String @default("")
+
+  answers UserAnswer[]
+
+  @@index([nodeId])
+}
+
+model UserAnswer {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nodeId      String?
+  node        SkillNode? @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  questionId  String?
+  question    QuizQuestion? @relation(fields: [questionId], references: [id], onDelete: SetNull)
+  challengeId String?
+  challenge   Challenge? @relation(fields: [challengeId], references: [id], onDelete: SetNull)
+  kind        String // quiz | short | explain | challenge
+  answer      String
+  score       Float?
+  feedback    String? // JSON EvaluationResult or plain text
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([nodeId])
+}
+
+model TutorMessage {
+  id        String   @id @default(cuid())
+  pathId    String
+  path      LearningPath @relation(fields: [pathId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      String // user | assistant
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([pathId, createdAt])
+}
+
+model Achievement {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code        String
+  name        String
+  description String
+  icon        String   @default("🏆")
+  unlockedAt  DateTime @default(now())
+
+  @@unique([userId, code])
+}
+
+// Review history log (powers profile history + daily mission counting).
+// Scheduling state itself lives on Flashcard (single-owner decks make a
+// separate per-user ReviewItem join table redundant for the MVP).
+model ReviewLog {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  flashcardId  String
+  flashcard    Flashcard @relation(fields: [flashcardId], references: [id], onDelete: Cascade)
+  rating       String // forgot | hard | good | easy
+  intervalDays Float
+  reviewedAt   DateTime @default(now())
+
+  @@index([userId, reviewedAt])
+}

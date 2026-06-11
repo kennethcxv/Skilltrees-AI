@@ -1,0 +1,153 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------ */
+/* Skilltree AI design tokens — dark-first, deep navy + electric accents */
+/* ------------------------------------------------------------------ */
+
+:root {
+  --background: #070b14;
+  --surface: #0d1322;
+  --surface-raised: #121a2e;
+  --foreground: #e7ecf5;
+  --muted: #8b95ab;
+  --primary: #2de68d; /* electric green */
+  --primary-dim: #19b56b;
+  --secondary: #4da3ff; /* electric blue */
+  --gold: #ffd35c;
+  --danger: #ff6b6b;
+  --border: rgba(231, 236, 245, 0.08);
+  --border-strong: rgba(231, 236, 245, 0.16);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-raised: var(--surface-raised);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-dim: var(--primary-dim);
+  --color-secondary: var(--secondary);
+  --color-gold: var(--gold);
+  --color-danger: var(--danger);
+  --color-edge: var(--border);
+  --color-edge-strong: var(--border-strong);
+
+  --font-sans:
+    "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  --radius-xl2: 1.25rem;
+
+  --animate-rise: rise 0.45s cubic-bezier(0.21, 1.02, 0.73, 1) both;
+  --animate-pop: pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-glow-pulse: glowPulse 2.4s ease-in-out infinite;
+  --animate-float: float 5s ease-in-out infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes glowPulse {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgba(45, 230, 141, 0.35);
+    }
+    50% {
+      box-shadow: 0 0 0 10px rgba(45, 230, 141, 0);
+    }
+  }
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+}
+
+body {
+  background:
+    radial-gradient(1100px 500px at 85% -10%, rgba(77, 163, 255, 0.09), transparent 60%),
+    radial-gradient(900px 500px at -10% 0%, rgba(45, 230, 141, 0.07), transparent 55%),
+    var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Glassy card */
+.glass {
+  background: linear-gradient(
+    180deg,
+    rgba(231, 236, 245, 0.045),
+    rgba(231, 236, 245, 0.018)
+  );
+  border: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+}
+.glass-strong {
+  background: linear-gradient(
+    180deg,
+    rgba(231, 236, 245, 0.07),
+    rgba(231, 236, 245, 0.03)
+  );
+  border: 1px solid var(--border-strong);
+  backdrop-filter: blur(14px);
+}
+
+/* Accent text gradient */
+.text-gradient {
+  background: linear-gradient(92deg, var(--primary) 0%, var(--secondary) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Thin scrollbars for chat/decks */
+.scroll-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: rgba(231, 236, 245, 0.14);
+  border-radius: 999px;
+}
+
+/* 3D flip for flashcards */
+.perspective-1000 {
+  perspective: 1000px;
+}
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+.backface-hidden {
+  backface-visibility: hidden;
+}
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+::selection {
+  background: rgba(45, 230, 141, 0.3);
+}
